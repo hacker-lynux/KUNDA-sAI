@@ -28,3 +28,22 @@ android.release_artifact = apk
 
 log_level = 2
 warn_on_root = 1
+      - name: Ignore preview Android build tools
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import buildozer.targets.android as android
+
+          p = Path(android.__file__)
+          s = p.read_text()
+
+          old = "build_tools_versions.append(parse(version))"
+          new = """if not parse(version).is_prerelease:
+                      build_tools_versions.append(parse(version))"""
+
+          if old not in s:
+              raise SystemExit("Could not locate Buildozer code to patch")
+
+          p.write_text(s.replace(old, new, 1))
+          print("Preview build-tools filtering enabled")
+          PY
